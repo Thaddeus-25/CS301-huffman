@@ -7,15 +7,16 @@
 //Betero -- using namespace to isolate what I added. Are we doing "using directive" or not?
 using namespace std;
 
-int main()
+int main(int argc, char* argv[])
 {
+    ifstream input;
     if (argc < 2)
     {
-        std::cerr << "Missing input file. Try again" << std::endl;
+        cerr << "Missing input file. Try again" << endl;
         return 1;
     }
 
-    std::ifstream input(argv[1], ios::in | ios::binary);
+    input.open(argv[1], ios::in | ios::binary);
 
     if (!input)
     {

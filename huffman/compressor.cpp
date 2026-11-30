@@ -4,7 +4,6 @@
 
 using namespace std;
 
-
 /* Command-line handling */
 // Gets the input file name.
 string handleCommandLine(int argc, char* argv[]) {
@@ -14,7 +13,6 @@ string handleCommandLine(int argc, char* argv[]) {
 
     return argv[1];
 }
-
 
 // Checks if a file name was given.
 bool validateInputArguments(int argc) {
@@ -39,7 +37,6 @@ bool openInputFile(const string& filename, ifstream& input) {
 
     return true;
 }
-
 
 // Reads the whole file into a string.
 bool readInputFile(ifstream& input, string& text) {
@@ -86,7 +83,6 @@ string makeOutputFilename(const string& inputFilename) {
 
     return inputFilename + ".zip301";
 }
-
 
 // Opens the output file in binary mode.
 bool openOutputFile(const string& filename, ofstream& output) {
@@ -216,7 +212,7 @@ bool writeEncodedData(
 
 
 /* Compressor flow */
-
+//main function
 int main(int argc, char* argv[]) {
     string inputFilename = handleCommandLine(argc, argv);
 
@@ -274,5 +270,4 @@ int main(int argc, char* argv[]) {
     // cin.get();
 
     return 0;
-
 }
