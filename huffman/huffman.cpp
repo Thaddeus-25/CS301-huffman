@@ -1,40 +1,88 @@
-// huffman.cpp : This file contains the 'main' function. Program execution begins and ends there.
-//
+// huffman.cpp  (Member A)
+#include "huffman.h"
 
-#include <iostream>
-#include <fstream> //read & write
+#include <queue>
+#include <vector>
 
-//Betero -- using namespace to isolate what I added. Are we doing "using directive" or not?
-using namespace std;
+namespace {
 
-int main(int argc, char* argv[])
-{
-    ifstream input;
-    if (argc < 2)
-    {
-        cerr << "Missing input file. Try again" << endl;
-        return 1;
+// One node of the Huffman tree. Instead of pointers, children are stored
+// as indices into a vector (the "pool"). This is fast and means we never
+// have to new/delete anything.
+struct Node {
+    unsigned long long freq;
+    int left;    // index of left child, or -1 if this is a leaf
+    int right;   // index of right child, or -1 if this is a leaf
+    int symbol;  // byte value (0..255) if leaf, -1 otherwise
+};
+
+// priority_queue is a MAX-heap by default. We want the SMALLEST frequency
+// on top, so "a comes after b" when a's frequency is bigger.
+struct ByFreq {
+    const std::vector<Node>* pool;
+    bool operator()(int a, int b) const {
+        return (*pool)[a].freq > (*pool)[b].freq;
     }
+};
 
-    input.open(argv[1], ios::in | ios::binary);
-
-    if (!input)
-    {
-        cerr << "Cannot open input file." << endl;
+// Walk the tree. Going left adds '0' to the path, going right adds '1'.
+// When we reach a leaf, the path we walked IS that character's code.
+void assignCodes(const std::vector<Node>& pool, int idx, std::string& path,
+                 std::vector<std::string>& codes) {
+    const Node& n = pool[idx];
+    if (n.left == -1) {  // leaf
+        codes[n.symbol] = path;
+        return;
     }
-    
-    std::cout << "Hello World!\n";
-
-    return 0;
+    path.push_back('0');
+    assignCodes(pool, n.left, path, codes);
+    path.back() = '1';
+    assignCodes(pool, n.right, path, codes);
+    path.pop_back();
 }
 
-// Run program: Ctrl + F5 or Debug > Start Without Debugging menu
-// Debug program: F5 or Debug > Start Debugging menu
+}  // namespace
 
-// Tips for Getting Started: 
-//   1. Use the Solution Explorer window to add/manage files
-//   2. Use the Team Explorer window to connect to source control
-//   3. Use the Output window to see build output and other messages
-//   4. Use the Error List window to view errors
-//   5. Go to Project > Add New Item to create new code files, or Project > Add Existing Item to add existing code files to the project
-//   6. In the future, to open this project again, go to File > Open > Project and select the .sln file
+std::vector<std::string> buildCodes(const std::string& text) {
+    std::vector<std::string> codes(256);
+
+    // Edge case: empty file -> nothing to encode.
+    if (text.empty()) return codes;
+
+    // Step 1: count how often each byte appears.
+    unsigned long long freq[256] = {0};
+    for (unsigned char c : text) freq[c]++;
+
+    // Step 2: make one leaf node per byte that appears, and put it in the heap.
+    std::vector<Node> pool;
+    pool.reserve(511);  // at most 256 leaves + 255 internal nodes
+    std::priority_queue<int, std::vector<int>, ByFreq> pq{ByFreq{&pool}};
+
+    for (int c = 0; c < 256; c++) {
+        if (freq[c] > 0) {
+            pool.push_back({freq[c], -1, -1, c});
+            pq.push(static_cast<int>(pool.size()) - 1);
+        }
+    }
+
+    // Edge case: only one unique character -> give it the code "0".
+    if (pq.size() == 1) {
+        codes[pool[pq.top()].symbol] = "0";
+        return codes;
+    }
+
+    // Step 3: repeatedly merge the two rarest nodes into one parent.
+    while (pq.size() > 1) {
+        int a = pq.top();
+        pq.pop();
+        int b = pq.top();
+        pq.pop();
+        pool.push_back({pool[a].freq + pool[b].freq, a, b, -1});
+        pq.push(static_cast<int>(pool.size()) - 1);
+    }
+
+    // Step 4: the last node left is the root. Walk the tree to get the codes.
+    std::string path;
+    assignCodes(pool, pq.top(), path, codes);
+    return codes;
+}
