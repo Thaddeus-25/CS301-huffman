@@ -13,4 +13,10 @@
 //   - one unique character -> that character gets the code "0"
 std::vector<std::string> buildCodes(const std::string& text);
 
+// General version used by the compressor. counts[i] is how many times
+// symbol number i appears (a "symbol" can be one byte, or one whole UTF-8
+// character such as "é"). Returns one code per symbol; symbols with a
+// count of 0 get an empty code. Same special cases as buildCodes.
+std::vector<std::string> buildCodesFromCounts(const std::vector<unsigned long long>& counts);
+
 #endif  // HUFFMAN_H

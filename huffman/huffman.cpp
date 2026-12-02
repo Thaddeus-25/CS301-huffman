@@ -13,7 +13,7 @@ struct Node {
     unsigned long long freq;
     int left;    // index of left child, or -1 if this is a leaf
     int right;   // index of right child, or -1 if this is a leaf
-    int symbol;  // byte value (0..255) if leaf, -1 otherwise
+    int symbol;  // symbol number if leaf, -1 otherwise
 };
 
 // priority_queue is a MAX-heap by default. We want the SMALLEST frequency
@@ -44,26 +44,30 @@ void assignCodes(const std::vector<Node>& pool, int idx, std::string& path,
 }  // namespace
 
 std::vector<std::string> buildCodes(const std::string& text) {
-    std::vector<std::string> codes(256);
-
-    // Edge case: empty file -> nothing to encode.
-    if (text.empty()) return codes;
-
     // Step 1: count how often each byte appears.
-    unsigned long long freq[256] = {0};
-    for (unsigned char c : text) freq[c]++;
+    std::vector<unsigned long long> counts(256, 0);
+    for (unsigned char c : text) counts[c]++;
+    return buildCodesFromCounts(counts);
+}
 
-    // Step 2: make one leaf node per byte that appears, and put it in the heap.
+std::vector<std::string> buildCodesFromCounts(const std::vector<unsigned long long>& counts) {
+    std::vector<std::string> codes(counts.size());
+
+    // Step 2: make one leaf node per symbol that appears, and put it in the heap.
+    // A tree with n leaves has n - 1 internal nodes, so 2n nodes is always enough.
     std::vector<Node> pool;
-    pool.reserve(511);  // at most 256 leaves + 255 internal nodes
+    pool.reserve(2 * counts.size());
     std::priority_queue<int, std::vector<int>, ByFreq> pq{ByFreq{&pool}};
 
-    for (int c = 0; c < 256; c++) {
-        if (freq[c] > 0) {
-            pool.push_back({freq[c], -1, -1, c});
+    for (size_t c = 0; c < counts.size(); c++) {
+        if (counts[c] > 0) {
+            pool.push_back({counts[c], -1, -1, static_cast<int>(c)});
             pq.push(static_cast<int>(pool.size()) - 1);
         }
     }
+
+    // Edge case: empty file -> nothing to encode.
+    if (pq.empty()) return codes;
 
     // Edge case: only one unique character -> give it the code "0".
     if (pq.size() == 1) {

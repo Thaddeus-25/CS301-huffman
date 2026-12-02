@@ -21,5 +21,8 @@
     <ClInclude Include="Decompressor.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="fileio.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

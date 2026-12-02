@@ -1,78 +1,71 @@
-# FORMAT.md: team agreement for the .zip301 format
+# FORMAT.md: the .zip301 format, as our programs read and write it
 
 > Rule: if the official ZIP301 page says something different from this file, the ZIP301 page wins. Fix this file to match it.
+>
+> Everything below was checked against Professor Draper's reference `ZIP301.exe` / `UNZIP301.exe` and his sample `.zip301` files (December 1, 2026).
 
-## 1. Shared function (A gives this to B)
-
-```cpp
-// huffman.h
-#pragma once
-#include <string>
-#include <vector>
-
-// Index with (unsigned char). codes[c] is the bit string for byte c,
-// e.g. "0110". An empty string means c never appears in the text.
-std::vector<std::string> buildCodes(const std::string& text);
-```
-
-- Treat every character as an **unsigned char (0 to 255)**, so UTF-8 or odd characters still work.
-- Only B calls `buildCodes`. C does NOT need `huffman.h`, because C rebuilds the codes by reading the file header.
-
-## 2. Overall file layout
+## 1. Overall file layout
 
 ```
-<code line>\n
-<code line>\n
+<code> <character>\n
+<code> <character>\n
 ...
 *****\n
 <bit count as decimal text>\n
 <raw bytes of the encoded bits>
 ```
 
-## 3. Code lines
+Example (`palindrome.zip301`, 20-byte input):
 
-Each line is: `<token> <code>`
+```
+000 t
+111 a
+0101 i
+...
+10 space
+*****
+64
+<8 raw bytes>
+```
 
-- One space between the token and the code.
+## 2. Code lines
+
+Each line is `<code> <character>`: the code first, one space, then the character.
+
 - The code is text `0`s and `1`s.
-- The token is how we write the character. A token never contains a raw space or newline, so the decompressor can split each line at the first space.
+- Lines can be in any order.
+- Special characters are written as words:
 
-| Character | Token |
+| Character | Written as |
 |---|---|
-| Normal printable char (`!` to `~`), except backslash | the char itself, e.g. `a 0110` |
-| Space | `\s` |
-| Newline (byte 10) | `\n` |
-| Carriage return (byte 13) | `\r` |
-| Tab (byte 9) | `\t` |
-| Backslash `\` | `\\` |
-| Any other byte (below 32 or above 126) | `\xHH`, two hex digits, e.g. `\x0B` |
+| Space | `space` |
+| Newline (byte 10) | `newline` |
+| Carriage return (byte 13) | `return` |
+| Tab (byte 9) | `tab` |
+| Anything else | the character itself, e.g. `a`, `*`, `\` |
 
-Order of lines does not matter, because C reads them all into a map.
+- **Non-English characters:** the reference programs read files as UTF-8 text, so a character like `é` (bytes `C3 A9`) is **one** line: `<code> é`. Our compressor does the same whenever the file contains bytes above 127. Plain ASCII files use one line per byte.
+- **Line endings:** the reference `ZIP301.exe` ends header lines with `\r\n`; our compressor uses `\n`. Our decompressor accepts both.
 
-## 4. After the codes
+## 3. After the codes
 
-1. Write the line `*****`.
-2. Write the total number of bits as a plain decimal number, then `\n`.
-3. Write the encoded bits as raw bytes.
-   - Pack bits from the **most significant bit first**. The first bit of the text goes into bit 7 of the first byte.
-   - If the last byte is not full, pad with `0`s.
+1. The line `*****`.
+2. The total number of bits, as a decimal number, then a newline.
+3. The encoded bits as raw bytes.
+   - Most significant bit first: the first bit of the text goes into bit 7 of the first byte.
+   - If the last byte is not full, it is padded with `0`s.
 
-Why the bit count matters: the padding zeros look just like real data. The bit count tells C where to stop reading, so C doesn't invent extra characters at the end.
+The bit count tells the decompressor where the real data ends, so the padding zeros are never decoded as extra characters.
 
-## 5. Edge cases
+## 4. Edge cases
 
-| Case | What B writes | What C does |
+| Case | Our compressor writes | Notes |
 |---|---|---|
-| Empty file | no code lines, then `*****`, `0`, and no data bytes | creates an empty output file |
-| One unique character (e.g. `aaaa`) | give that char the code `0`; bit count = number of chars | each `0` bit decodes to that char |
+| Empty file | `*****`, `0`, no data bytes | Restores to an empty file. |
+| One distinct character (e.g. `aaaa`) | `0 a`, bit count = 4, data `0000` | Round-trips exactly. The reference program instead writes an **empty** code (` a`) and `0` bits, so it can't restore the length; our decompressor accepts that form too and gives the same result as the reference. |
 
-## 6. Rules for everyone
+## 5. Rules for everyone
 
-- Open **every** file in binary mode: `std::ios::binary`. Otherwise Windows changes `\r\n` and the byte-for-byte match breaks.
-- Read the whole input file as bytes. Do not use `>>`, because it skips whitespace.
-- C reading tip: read the header with `getline` until the `*****` line, then read the bit count line, then switch to raw byte reading. Do not use `getline` on the binary part.
+- Open every file in **binary** mode. Otherwise Windows changes `\n` to `\r\n` and the byte-for-byte match breaks.
 - Input `name.txt` -> compressed `name.zip301` -> restored `name2.txt`.
-
-## 7. Testing
-
-C writes a script that compresses then decompresses a file and compares the original and restored files. Test at least: an empty file, `aaaa`, a file with newlines and tabs, and `gulliver.txt`.
+- Watch out for Git: with `core.autocrlf=true`, Git rewrites `\n` as `\r\n` when it checks out the sample `.txt` files, so they no longer match the files Draper compressed. Test with the original downloaded files.
