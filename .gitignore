@@ -3,3 +3,10 @@
 ################################################################################
 
 /.vs
+
+# Visual Studio build output
+[Dd]ebug/
+[Rr]elease/
+x64/
+Win32/
+*.vcxproj.user

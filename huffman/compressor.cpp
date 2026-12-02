@@ -78,10 +78,10 @@ string makeOutputFilename(const string& inputFilename) {
     // Make sure the dot belongs to the file name.
     if (dotPosition != string::npos &&
         (slashPosition == string::npos || dotPosition > slashPosition)) {
-        return inputFilename.substr(0, dotPosition) + "-test.zip301";
+        return inputFilename.substr(0, dotPosition) + ".zip301";
     }
 
-    return inputFilename + "-test.zip301";
+    return inputFilename + ".zip301";
 }
 
 // Opens the output file in binary mode.

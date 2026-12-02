@@ -3,5 +3,6 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="huffman/huffman.vcxproj" Id="415f1028-6d2f-4a3b-bb9d-302b20ef66d6" />
+  <Project Path="huffman/Zip301.vcxproj" Id="415f1028-6d2f-4a3b-bb9d-302b20ef66d6" />
+  <Project Path="huffman/Unzip301.vcxproj" Id="91860f0d-7ae8-4ff6-a7b3-8b813b38f58d" />
 </Solution>
