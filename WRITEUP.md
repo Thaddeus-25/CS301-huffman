@@ -87,11 +87,11 @@ Before the speed work, our programs took 1,119 ms (zip) and 2,471 ms (unzip) on 
 
 ## 5. Who did what
 
-Based on our Git history:
+Based on our Git history (details by date in `huffman/PROJECT_LOG.md`):
 
-- **Thaddeus Mak:** Huffman tree and code generation (`huffman.cpp`), Visual Studio solution, speed optimization, UTF-8 compatibility, write-up.
-- **Betero Tiikana:** compressor (`compressor.cpp`), project log, decompressor fixes (tabs, carriage returns, binary reading), compatibility testing against Draper's files.
-- **Joshua:** first version of the decompressor (`Decompressor.cpp`), frequency counter.
+- **Thaddeus Mak:** GitHub repository and Visual Studio solution; team plan and format agreement (`FORMAT.md`); Huffman tree and code generation (`huffman.cpp`, `huffman.h`); two-project solution (Zip301 / Unzip301); speed optimization of both programs; UTF-8 and header compatibility fixes; testing against Draper's reference programs; write-up and submission zip.
+- **Betero Tiikana:** compressor (`compressor.cpp`, `compressor.h`); project log; decompressor fixes (tabs, carriage returns, binary reading, error checks); compatibility testing against Draper's sample files.
+- **Joshua:** first version of the decompressor (`Decompressor.cpp`, `Decompressor.h`); repository cleanup (`.gitignore`, removing Visual Studio's `.vs/` cache files).
 
 > TODO (team): check this list and adjust it if anything is missing.
 
