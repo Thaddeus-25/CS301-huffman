@@ -13,3 +13,4 @@ Win32/
 
 # Downloaded reference bundle and submission zips
 *.zip
+!ZIP301-Mak-Tiikana-Joshua.zip
