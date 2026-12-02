@@ -140,6 +140,30 @@ Zero padding
 
 ---
 
+**December 1, 2026 - Betero Tiikana**
+
+I made some changes and added a few things, including:
+
+- Fixed `Decompressor.cpp` restoring tabs (`09`) as `t` (`74`).
+- Added proper carriage return (`\r`) handling.
+- Fixed binary reading to prevent compressed bytes from being skipped.
+- Improved bit-count validation, header checking, and error handling.
+- Added an optional output path for decompressed files.
+- Updated the decompressor's success message.
+- Updated PowerShell commands to save our compressed files in `draperszip-vs-ourzip` and `huffman/decompress-zip`.
+- Updated decompression to save our restored `2.txt` files in `original-vs-our-2.txt`.
+- Added overwrite protection to prevent duplicate filenames.
+- Created `huffman/decompress-drapers` to test Professor Draper's ZIP301 files separately.
+- Created `original-vs-drapers-2.txt` to store restored files from Draper's ZIP301 files.
+- Added `huffman/a-note.md` explaining compilation and executable locations.
+- Compared our compressed ZIP301 files with Professor Draper's files in `draperszip-vs-ourzip`.
+- Tested decompression before and after the code changes.
+- Verified that all 12 files passed byte-for-byte comparisons using our compressed files.
+- Verified that all 12 files passed when decompressing Professor Draper's files.
+- Created a PDF documenting compression and decompression test results.
+
+---
+
 **Date - Name**
 
 Add the next log below this line.

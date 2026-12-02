@@ -1,6 +1,6 @@
 #include <iostream>
 #include "compressor.h"
-// #include "huffman.h"
+#include "huffman.h"
 
 using namespace std;
 
@@ -78,10 +78,10 @@ string makeOutputFilename(const string& inputFilename) {
     // Make sure the dot belongs to the file name.
     if (dotPosition != string::npos &&
         (slashPosition == string::npos || dotPosition > slashPosition)) {
-        return inputFilename.substr(0, dotPosition) + ".zip301";
+        return inputFilename.substr(0, dotPosition) + "-test.zip301";
     }
 
-    return inputFilename + ".zip301";
+    return inputFilename + "-test.zip301";
 }
 
 // Opens the output file in binary mode.
@@ -232,7 +232,6 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    /* Uncomment when PART A is provided
 
     // Gets the Huffman codes.
     vector<string> codes = buildCodes(text);
@@ -261,13 +260,16 @@ int main(int argc, char* argv[]) {
     if (!writeEncodedData(output, text, codes)) {
         return 1;
     }
-    */
 
-    /* Ignore
-    Uncomment this if you are running a separate console using launch.json
-    */
-    // cout << "Press Enter to exit..." << endl;
-    // cin.get();
+    // Make sure the output file finishes writing successfully.
+    output.close();
+
+    if (!output) {
+        cerr << "Error closing output file." << endl;
+        return 1;
+    }
+
+    cout << outputFilename << " has been created successfully!" << endl;
 
     return 0;
 }

@@ -9,13 +9,14 @@ using namespace std;
 
 int main(int argc, char* argv[])
 {
-    // Ensure exactly one command-line argument was provided.
-    // The argument should be the name of the .zip301 file.
-    if (argc != 2)
+    //------------------------------------------------//
+    // Updated: Allow an optional output file location.
+    if (argc != 2 && argc != 3)
     {
-        cerr << "Usage: " << argv[0] << " <file.zip301>" << endl;
+        cerr << "Usage: " << argv[0] << " <file.zip301> [output.txt]" << endl;
         return 1;
     }
+    //------------------------------------------------//
 
     // Store the input filename provided by the user.
     string inputFileName = argv[1];
@@ -39,6 +40,7 @@ int main(int argc, char* argv[])
 
     string code;
     string symbol;
+    bool foundSeparator = false;
 
     // Read the prefix code table at the beginning of the file.
     // Continue reading until the ***** separator is reached.
@@ -47,15 +49,23 @@ int main(int argc, char* argv[])
         // Indicates the end of the prefix code section.
         if (code == "*****")
         {
+            foundSeparator = true;
             break;
         }
 
-        // Read the character associated with the code.
-        inputFile >> symbol;
+        //------------------------------------------------//
+        // Updated: Check that the header character was read.
+        if (!(inputFile >> symbol))
+        {
+            cerr << "Invalid prefix code header." << endl;
+            return 1;
+        }
+        //------------------------------------------------//
 
         char character;
 
         // Convert special keywords back into their actual characters.
+        
         if (symbol == "space")
         {
             character = ' ';
@@ -64,24 +74,74 @@ int main(int argc, char* argv[])
         {
             character = '\n';
         }
+
+        //------------------------------------------------//
+        // Updated: Fix tabs being restored as 't' instead of '\t'.
+        // Also restore carriage returns correctly.
+        else if (symbol == "return")
+        {
+            character = '\r';
+        }
+        else if (symbol == "tab")
+        {
+            character = '\t';
+        }
+        //------------------------------------------------//
+
         else
         {
             // Regular character entry.
             character = symbol[0];
         }
 
+
         // Save the code-character pair for decoding later.
         prefixCodes[code] = character;
     }
 
+    //------------------------------------------------//
+    // Updated: Check that the ZIP301 separator exists.
+    if (!foundSeparator)
+    {
+        cerr << "Missing ZIP301 separator." << endl;
+        return 1;
+    }
+    //------------------------------------------------//
+
     // Read the number of meaningful bits stored in the compressed data.
     // This is needed because the final byte may contain padding bits.
-    int bitCount;
-    inputFile >> bitCount;
+    unsigned long long bitCount;
+    if (!(inputFile >> bitCount))
+    {
+        cerr << "Invalid bit count." << endl;
+        return 1;
+    }
 
-    // Skip any whitespace characters separating the bit count
-    // from the binary data section.
-    inputFile >> ws;
+    //------------------------------------------------//
+    // Updated: Skip only the line ending after the bit count.
+    // Prevent binary data from being skipped accidentally.
+    char separator;
+    if (!inputFile.get(separator))
+    {
+        cerr << "Missing header separator." << endl;
+        return 1;
+    }
+
+    if (separator == '\r')
+    {
+        if (!inputFile.get(separator) || separator != '\n')
+        {
+            cerr << "Invalid header separator." << endl;
+            return 1;
+        }
+    }
+    else if (separator != '\n')
+    {
+        cerr << "Invalid header separator." << endl;
+        return 1;
+    }
+    //------------------------------------------------//
+
 
     // Will contain the complete binary stream extracted
     // from the compressed bytes.
@@ -102,14 +162,29 @@ int main(int argc, char* argv[])
         bitStream += bitset<8>(uByte).to_string();
     }
 
+    //------------------------------------------------//
+    // Updated: Check for errors when reading compressed data.
+    if (inputFile.bad())
+    {
+        cerr << "Error reading compressed data." << endl;
+        return 1;
+    }
+    //------------------------------------------------//
+
     inputFile.close();
 
     // Remove any extra padding bits from the end of the stream.
     // Only the first bitCount bits represent actual compressed data.
-    if (bitStream.length() > static_cast<size_t>(bitCount))
+    //------------------------------------------------//
+    // Updated: Check for missing bits before removing padding.
+    if (bitCount > bitStream.size())
     {
-        bitStream = bitStream.substr(0, bitCount);
+        cerr << "Compressed data is incomplete." << endl;
+        return 1;
     }
+
+    bitStream.resize(static_cast<size_t>(bitCount));
+    //------------------------------------------------//
 
     // Will store the reconstructed plaintext message.
     string decodedText;
@@ -138,6 +213,15 @@ int main(int argc, char* argv[])
         }
     }
 
+    //------------------------------------------------//
+    // Updated: Check for an unfinished Huffman code.
+    if (!currentCode.empty())
+    {
+        cerr << "Incomplete Huffman code." << endl;
+        return 1;
+    }
+    //------------------------------------------------//
+
     // Generate the restored output filename.
     // Example:
     // gulliver.zip301 -> gulliver2.txt
@@ -152,6 +236,15 @@ int main(int argc, char* argv[])
     {
         outputFileName += "2.txt";
     }
+    
+    //------------------------------------------------//
+    // Updated: Allow PowerShell to set the output location.
+    if (argc == 3)
+    {
+        outputFileName = argv[2];
+    }
+    //------------------------------------------------//
+
     // Open the output file in binary mode.
     ofstream ofs(outputFileName, ios::out | ios::binary | ios::trunc);
 
@@ -173,8 +266,19 @@ int main(int argc, char* argv[])
 
     ofs.close();
 
-    cout << "Sorted employee data has been written to "
-        << outputFileName << endl;
+    //------------------------------------------------//
+    // Updated: Check that the output file closed correctly.
+    if (!ofs)
+    {
+        cerr << "Error closing output file: " << outputFileName << endl;
+        return 1;
+    }
+    //------------------------------------------------//
+
+    //------------------------------------------------//
+    // Updated: Display the correct decompression message.
+    cout << outputFileName << " has been created successfully." << endl;
+    //------------------------------------------------//
 
     return 0;
 }
